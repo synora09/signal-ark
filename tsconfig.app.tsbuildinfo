@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/actioncard.tsx","./src/components/icons.tsx","./src/components/statusbar.tsx","./src/components/toast.tsx","./src/hooks/usenetworkstatus.ts","./src/types/network.ts"],"version":"5.9.3"}
