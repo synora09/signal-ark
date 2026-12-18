@@ -73,7 +73,7 @@ async function runCheckinSyncInternal(
   try {
     const { error } = await supabase
       .from('checkins')
-      .upsert(payload, { onConflict: 'id' });
+      .upsert(payload, { onConflict: 'id', ignoreDuplicates: true });
 
     if (error) {
       console.error('Supabase checkins upsert failed:', error);

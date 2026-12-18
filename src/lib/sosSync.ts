@@ -138,7 +138,7 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
     try {
       const { error } = await supabase
         .from('sos_requests')
-        .upsert(payload, { onConflict: 'id' });
+        .upsert(payload, { onConflict: 'id', ignoreDuplicates: true });
 
       if (error) {
         console.error('Supabase sos_requests upsert failed:', error);
@@ -170,8 +170,6 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
     }
   }
 
-  await refreshLocalStatusesFromServer();
-
   const remaining = await getQueuedSos();
   return {
     syncedCount,
@@ -179,44 +177,6 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
     remainingQueued: remaining.length,
     errorMessage,
   };
-}
-
-async function refreshLocalStatusesFromServer(): Promise<void> {
-  if (!supabase) return;
-  try {
-    const allLocal = await getAllLocalSos();
-    const trackableIds = allLocal
-      .filter((item) => item.status !== 'queued')
-      .map((item) => item.id);
-
-    if (trackableIds.length === 0) return;
-
-    const { data, error } = await supabase
-      .from('sos_requests')
-      .select('id, status, synced_at')
-      .in('id', trackableIds);
-
-    if (error || !data) return;
-
-    const localById = new Map<string, SosRequest>(
-      allLocal.map((item) => [item.id, item]),
-    );
-
-    for (const row of data) {
-      const current = localById.get(row.id);
-      if (!current) continue;
-      if (row.status !== current.status || row.synced_at !== current.synced_at) {
-        await updateLocalSosStatus(
-          row.id,
-          row.status as SosStatus,
-          row.synced_at ?? current.synced_at,
-          null,
-        );
-      }
-    }
-  } catch {
-    // Non-fatal: keep local statuses if refresh fails
-  }
 }
 
 /**

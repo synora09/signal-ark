@@ -94,6 +94,9 @@ export function App() {
   const effectiveOnlineRef = useRef(effectiveOnline);
   effectiveOnlineRef.current = effectiveOnline;
 
+  const routeRef = useRef(route);
+  routeRef.current = route;
+
   const showToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'info') => {
       setToast({ id: Date.now(), text, tone });
@@ -140,19 +143,24 @@ export function App() {
 
   const reloadAllViews = useCallback(async () => {
     const online = effectiveOnlineRef.current;
+    const isResponderView = routeRef.current === '/responder';
     setIsLoadingBulletins(true);
-    setIsLoadingResponder(true);
+    if (isResponderView) {
+      setIsLoadingResponder(true);
+    }
     try {
-      const [localSos, respSos, buls, chks] = await Promise.all([
+      const [localSos, buls, chks, respSos] = await Promise.all([
         getAllLocalSos(),
-        fetchResponderSos(online),
         fetchAllBulletins(online),
         fetchAllCheckins(online),
+        isResponderView ? fetchResponderSos(online) : Promise.resolve(null),
       ]);
       setMySosList(localSos);
-      setResponderSosList(respSos);
       setBulletins(sortBulletins(buls));
       setCheckins(chks);
+      if (respSos !== null) {
+        setResponderSosList(respSos);
+      }
     } finally {
       setIsLoadingBulletins(false);
       setIsLoadingResponder(false);
@@ -170,14 +178,19 @@ export function App() {
           syncQueuedCheckins(effectiveOnlineRef.current),
         ]);
 
+        const isResponderView = routeRef.current === '/responder';
         const [localSos, chks, respSos] = await Promise.all([
           getAllLocalSos(),
           fetchAllCheckins(effectiveOnlineRef.current),
-          fetchResponderSos(effectiveOnlineRef.current),
+          isResponderView
+            ? fetchResponderSos(effectiveOnlineRef.current)
+            : Promise.resolve(null),
         ]);
         setMySosList(localSos);
         setCheckins(chks);
-        setResponderSosList(respSos);
+        if (respSos !== null) {
+          setResponderSosList(respSos);
+        }
 
         const combinedError = sosRes.errorMessage || chkRes.errorMessage || null;
         setSyncError(combinedError);
@@ -221,6 +234,23 @@ export function App() {
     }, 15_000);
     return () => window.clearInterval(intervalId);
   }, [effectiveOnline, runSync]);
+
+  // Fetch responder queue only when viewing /responder
+  useEffect(() => {
+    if (route !== '/responder') return;
+    let active = true;
+    setIsLoadingResponder(true);
+    void fetchResponderSos(effectiveOnlineRef.current)
+      .then((rows) => {
+        if (active) setResponderSosList(rows);
+      })
+      .finally(() => {
+        if (active) setIsLoadingResponder(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [route]);
 
   // Total offline queue count across SOS requests + check-ins
   const queuedSosCount = mySosList.filter((item) => item.status === 'queued').length;
@@ -273,7 +303,6 @@ export function App() {
 
       await saveSosLocally(newRequest);
       setMySosList(await getAllLocalSos());
-      setResponderSosList(await fetchResponderSos(false));
 
       if (!effectiveOnline) {
         showToast('Saved offline, will send when connected', 'warning');
@@ -284,7 +313,6 @@ export function App() {
       try {
         const result = await syncQueuedSos(true);
         setMySosList(await getAllLocalSos());
-        setResponderSosList(await fetchResponderSos(true));
         setSyncError(result.errorMessage);
         if (result.syncedCount > 0) {
           showToast('Synced!', 'success');

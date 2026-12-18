@@ -84,7 +84,7 @@ export async function publishBulletin(
         area: bulletin.area,
         created_at: bulletin.created_at,
       },
-      { onConflict: 'id' },
+      { onConflict: 'id', ignoreDuplicates: true },
     );
     if (error) {
       console.error('Supabase bulletins upsert failed:', error);

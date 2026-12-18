@@ -116,7 +116,9 @@ export async function ensureDemoScenarioLoaded(
           created_at_client: item.created_at_client,
         }));
         tasks.push(
-          supabase.from('sos_requests').upsert(sosPayload, { onConflict: 'id' }),
+          supabase
+            .from('sos_requests')
+            .upsert(sosPayload, { onConflict: 'id', ignoreDuplicates: true }),
         );
       }
 
@@ -132,7 +134,9 @@ export async function ensureDemoScenarioLoaded(
           created_at: b.created_at,
         }));
         tasks.push(
-          supabase.from('bulletins').upsert(bulletinPayload, { onConflict: 'id' }),
+          supabase
+            .from('bulletins')
+            .upsert(bulletinPayload, { onConflict: 'id', ignoreDuplicates: true }),
         );
       }
 
@@ -145,7 +149,9 @@ export async function ensureDemoScenarioLoaded(
           created_at_client: c.created_at_client,
         }));
         tasks.push(
-          supabase.from('checkins').upsert(checkinPayload, { onConflict: 'id' }),
+          supabase
+            .from('checkins')
+            .upsert(checkinPayload, { onConflict: 'id', ignoreDuplicates: true }),
         );
       }
 
