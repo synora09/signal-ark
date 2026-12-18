@@ -1,23 +1,30 @@
 import { RadioIcon, WifiOffIcon } from './Icons';
 
+export type AppRoute = '/' | '/responder';
+
 interface StatusBarProps {
+  route: AppRoute;
   effectiveOnline: boolean;
   browserOnline: boolean;
   simulatedOutage: boolean;
   queuedCount: number;
   onToggleOutage: () => void;
+  onNavigate: (nextRoute: AppRoute) => void;
 }
 
 /**
  * Persistent top status bar displaying live connectivity ("Online" or "Offline (N queued)"),
+ * navigation between citizen view (/) and Responder Dashboard (/responder),
  * the Simulate Outage toggle button, and an explanatory banner during outages.
  */
 export function StatusBar({
+  route,
   effectiveOnline,
   browserOnline,
   simulatedOutage,
   queuedCount,
   onToggleOutage,
+  onNavigate,
 }: StatusBarProps) {
   const statusLabel = effectiveOnline
     ? 'Online'
@@ -25,18 +32,52 @@ export function StatusBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        {/* App brand */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
-            <RadioIcon className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-slate-100 sm:text-lg">
-              Signal Ark
-            </h1>
-            <p className="text-xs text-slate-400">Offline-First Emergency PWA</p>
-          </div>
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        {/* App brand + route switch */}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="flex cursor-pointer items-center gap-2.5 text-left"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
+              <RadioIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-slate-100 sm:text-lg">
+                Signal Ark
+              </h1>
+              <p className="text-xs text-slate-400">Offline-First Emergency PWA</p>
+            </div>
+          </button>
+
+          <nav
+            aria-label="Primary navigation"
+            className="flex items-center rounded-xl border border-slate-800 bg-slate-900 p-1"
+          >
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className={`min-h-[34px] cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition sm:text-sm ${
+                route === '/'
+                  ? 'bg-slate-800 text-slate-100 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Citizen App
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/responder')}
+              className={`min-h-[34px] cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition sm:text-sm ${
+                route === '/responder'
+                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Responder
+            </button>
+          </nav>
         </div>
 
         {/* Status pill + Simulate Outage toggle */}
@@ -83,12 +124,12 @@ export function StatusBar({
           role="alert"
           className="border-t border-amber-500/30 bg-amber-500/15 px-4 py-2.5 text-amber-100"
         >
-          <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs leading-relaxed sm:text-sm">
               <strong className="font-semibold text-amber-300">
                 Outage Simulation Active:
               </strong>{' '}
-              The app is forced into offline mode and background sync is paused even if your internet works. Reports save locally until you restore signal.
+              The app is forced into offline mode and background sync is paused even if your internet works. Reports & check-ins queue locally until you restore signal.
             </p>
             <button
               type="button"
@@ -106,7 +147,7 @@ export function StatusBar({
           role="alert"
           className="border-t border-rose-500/30 bg-rose-500/15 px-4 py-2.5 text-rose-100"
         >
-          <div className="mx-auto max-w-4xl">
+          <div className="mx-auto max-w-5xl">
             <p className="text-xs leading-relaxed sm:text-sm">
               <strong className="font-semibold text-rose-300">
                 No Network Detected:

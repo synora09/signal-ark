@@ -15,15 +15,16 @@ function readStoredOutage(): boolean {
  * Tracks real browser connectivity combined with the manual "Simulate Outage" toggle.
  * When Simulate Outage is active, effectiveOnline becomes false so all sync is blocked.
  */
-export function useNetworkStatus() {
+export function useNetworkStatus(): Omit<NetworkStatusState, 'queuedCount'> & {
+  toggleSimulatedOutage: () => void;
+  setOutageMode: (next: boolean) => void;
+} {
   const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [simulatedOutage, setSimulatedOutage] = useState<boolean>(() =>
     typeof window !== 'undefined' ? readStoredOutage() : false,
   );
-  // Will reflect IndexedDB queue length once offline SOS & check-ins are wired in Phase 2+
-  const [queuedCount] = useState<number>(0);
 
   useEffect(() => {
     const handleOnline = () => setBrowserOnline(true);
@@ -53,15 +54,10 @@ export function useNetworkStatus() {
 
   const effectiveOnline = browserOnline && !simulatedOutage;
 
-  const status: NetworkStatusState = {
+  return {
     browserOnline,
     simulatedOutage,
     effectiveOnline,
-    queuedCount,
-  };
-
-  return {
-    ...status,
     toggleSimulatedOutage,
     setOutageMode,
   };
