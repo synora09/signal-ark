@@ -114,7 +114,6 @@ export async function ensureDemoScenarioLoaded(
           lng: item.lng,
           status: item.status === 'queued' ? 'sent' : item.status,
           created_at_client: item.created_at_client,
-          synced_at: item.synced_at,
         }));
         tasks.push(
           supabase.from('sos_requests').upsert(sosPayload, { onConflict: 'id' }),
@@ -144,7 +143,6 @@ export async function ensureDemoScenarioLoaded(
           status: c.status,
           note: c.note,
           created_at_client: c.created_at_client,
-          synced_at: c.synced_at,
         }));
         tasks.push(
           supabase.from('checkins').upsert(checkinPayload, { onConflict: 'id' }),
@@ -152,8 +150,14 @@ export async function ensureDemoScenarioLoaded(
       }
 
       const results = await Promise.all(tasks);
+      for (const res of results) {
+        if (res.error) {
+          console.error('Supabase demo scenario upsert failed:', res.error);
+        }
+      }
       syncedToServer = results.every((r) => !r.error);
-    } catch {
+    } catch (err) {
+      console.error('Supabase demo scenario upsert threw:', err);
       syncedToServer = false;
     }
   }

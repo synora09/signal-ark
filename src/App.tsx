@@ -88,6 +88,7 @@ export function App() {
   const [isLoadingResponder, setIsLoadingResponder] = useState(false);
   const [updatingSosId, setUpdatingSosId] = useState<string | null>(null);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const effectiveOnlineRef = useRef(effectiveOnline);
@@ -177,6 +178,9 @@ export function App() {
         setMySosList(localSos);
         setCheckins(chks);
         setResponderSosList(respSos);
+
+        const combinedError = sosRes.errorMessage || chkRes.errorMessage || null;
+        setSyncError(combinedError);
 
         if (notifyOnSuccess && sosRes.syncedCount + chkRes.syncedCount > 0) {
           showToast('Synced!', 'success');
@@ -281,6 +285,7 @@ export function App() {
         const result = await syncQueuedSos(true);
         setMySosList(await getAllLocalSos());
         setResponderSosList(await fetchResponderSos(true));
+        setSyncError(result.errorMessage);
         if (result.syncedCount > 0) {
           showToast('Synced!', 'success');
         } else {
@@ -324,6 +329,7 @@ export function App() {
       try {
         const result = await syncQueuedCheckins(true);
         setCheckins(await fetchAllCheckins(true));
+        setSyncError(result.errorMessage);
         if (result.syncedCount > 0) {
           showToast('Synced!', 'success');
         } else {
@@ -538,6 +544,7 @@ export function App() {
               items={mySosList}
               effectiveOnline={effectiveOnline}
               isSyncing={isSyncing}
+              syncError={syncError}
               onSyncNow={() => void runSync(true)}
             />
           </>

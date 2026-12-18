@@ -11,6 +11,7 @@ export interface CheckinSyncResult {
   syncedCount: number;
   failedCount: number;
   remainingQueued: number;
+  errorMessage: string | null;
 }
 
 let checkinSyncInFlight: Promise<CheckinSyncResult> | null = null;
@@ -40,14 +41,23 @@ async function runCheckinSyncInternal(
       syncedCount: 0,
       failedCount: 0,
       remainingQueued: queued.length,
+      errorMessage: null,
     };
   }
 
   if (!supabase || queued.length === 0) {
+    const missingMsg =
+      !supabase && queued.length > 0
+        ? 'Supabase is not configured (missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY).'
+        : null;
+    if (missingMsg) {
+      console.error('Supabase checkins upsert skipped:', missingMsg);
+    }
     return {
       syncedCount: 0,
       failedCount: supabase ? 0 : queued.length,
       remainingQueued: queued.length,
+      errorMessage: missingMsg,
     };
   }
 
@@ -58,7 +68,6 @@ async function runCheckinSyncInternal(
     status: item.status,
     note: item.note,
     created_at_client: item.created_at_client,
-    synced_at: nowIso,
   }));
 
   try {
@@ -67,6 +76,7 @@ async function runCheckinSyncInternal(
       .upsert(payload, { onConflict: 'id' });
 
     if (error) {
+      console.error('Supabase checkins upsert failed:', error);
       await Promise.all(
         queued.map((item) =>
           updateLocalCheckinSyncState(
@@ -81,6 +91,7 @@ async function runCheckinSyncInternal(
         syncedCount: 0,
         failedCount: queued.length,
         remainingQueued: queued.length,
+        errorMessage: error.message,
       };
     }
 
@@ -93,8 +104,10 @@ async function runCheckinSyncInternal(
       syncedCount: queued.length,
       failedCount: 0,
       remainingQueued: 0,
+      errorMessage: null,
     };
   } catch (err) {
+    console.error('Supabase checkins upsert threw:', err);
     const message = err instanceof Error ? err.message : 'Network error';
     await Promise.all(
       queued.map((item) =>
@@ -105,6 +118,7 @@ async function runCheckinSyncInternal(
       syncedCount: 0,
       failedCount: queued.length,
       remainingQueued: queued.length,
+      errorMessage: message,
     };
   }
 }

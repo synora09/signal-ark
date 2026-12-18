@@ -9,6 +9,7 @@ interface MySosListProps {
   items: SosRequest[];
   effectiveOnline: boolean;
   isSyncing: boolean;
+  syncError?: string | null;
   onSyncNow: () => void;
 }
 
@@ -54,9 +55,14 @@ export function MySosList({
   items,
   effectiveOnline,
   isSyncing,
+  syncError,
   onSyncNow,
 }: MySosListProps) {
   const queuedCount = items.filter((item) => item.status === 'queued').length;
+  const firstItemError = items.find(
+    (item) => item.status === 'queued' && item.last_error,
+  )?.last_error;
+  const displayError = syncError || firstItemError || null;
 
   return (
     <section
@@ -73,24 +79,36 @@ export function MySosList({
           </p>
         </div>
 
-        {queuedCount > 0 && (
-          <button
-            type="button"
-            onClick={onSyncNow}
-            disabled={!effectiveOnline || isSyncing}
-            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCwIcon
-              className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
-            />
-            <span>
-              {isSyncing
-                ? 'Syncing…'
-                : effectiveOnline
-                  ? `Sync ${queuedCount} queued`
-                  : `Waiting for signal (${queuedCount})`}
-            </span>
-          </button>
+        {(queuedCount > 0 || displayError) && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {displayError && (
+              <span
+                role="alert"
+                className="max-w-md rounded-lg border border-rose-500/40 bg-rose-950/50 px-2.5 py-1 text-xs font-medium text-rose-200"
+              >
+                Sync error: {displayError}
+              </span>
+            )}
+            {queuedCount > 0 && (
+              <button
+                type="button"
+                onClick={onSyncNow}
+                disabled={!effectiveOnline || isSyncing}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCwIcon
+                  className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+                />
+                <span>
+                  {isSyncing
+                    ? 'Syncing…'
+                    : effectiveOnline
+                      ? `Sync ${queuedCount} queued`
+                      : `Waiting for signal (${queuedCount})`}
+                </span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 

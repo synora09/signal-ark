@@ -114,8 +114,8 @@ export function SosForm({
     const trimmedArea = manualArea.trim();
     const combinedNote = trimmedArea
       ? trimmedNote
-        ? `${trimmedNote} [Area: ${trimmedArea}]`
-        : `Area: ${trimmedArea}`
+        ? `Landmark: ${trimmedArea} | ${trimmedNote}`
+        : `Landmark: ${trimmedArea}`
       : trimmedNote || `${NEED_TYPE_LABELS[needType]} assistance requested`;
 
     await onSubmit({

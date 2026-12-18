@@ -65,11 +65,11 @@ export async function fetchAllBulletins(
 export async function publishBulletin(
   bulletin: Bulletin,
   effectiveOnline: boolean,
-): Promise<{ syncedToServer: boolean }> {
+): Promise<{ syncedToServer: boolean; errorMessage: string | null }> {
   await saveBulletinLocally(bulletin);
 
   if (!effectiveOnline || !supabase) {
-    return { syncedToServer: false };
+    return { syncedToServer: false, errorMessage: null };
   }
 
   try {
@@ -86,8 +86,16 @@ export async function publishBulletin(
       },
       { onConflict: 'id' },
     );
-    return { syncedToServer: !error };
-  } catch {
-    return { syncedToServer: false };
+    if (error) {
+      console.error('Supabase bulletins upsert failed:', error);
+      return { syncedToServer: false, errorMessage: error.message };
+    }
+    return { syncedToServer: true, errorMessage: null };
+  } catch (err) {
+    console.error('Supabase bulletins upsert threw:', err);
+    return {
+      syncedToServer: false,
+      errorMessage: err instanceof Error ? err.message : 'Network error',
+    };
   }
 }

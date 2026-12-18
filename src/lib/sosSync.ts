@@ -13,6 +13,7 @@ export interface SyncResult {
   syncedCount: number;
   failedCount: number;
   remainingQueued: number;
+  errorMessage: string | null;
 }
 
 const NEED_PRIORITY: Record<NeedType, number> = {
@@ -97,19 +98,29 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
       syncedCount: 0,
       failedCount: 0,
       remainingQueued: queued.length,
+      errorMessage: null,
     };
   }
 
   if (!supabase) {
+    const missingMsg =
+      queued.length > 0
+        ? 'Supabase is not configured (missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY).'
+        : null;
+    if (missingMsg) {
+      console.error('Supabase sos_requests upsert skipped:', missingMsg);
+    }
     return {
       syncedCount: 0,
       failedCount: queued.length,
       remainingQueued: queued.length,
+      errorMessage: missingMsg,
     };
   }
 
   let syncedCount = 0;
   let failedCount = 0;
+  let errorMessage: string | null = null;
 
   if (queued.length > 0) {
     const nowIso = new Date().toISOString();
@@ -122,7 +133,6 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
       lng: item.lng,
       status: 'sent' as SosStatus,
       created_at_client: item.created_at_client,
-      synced_at: nowIso,
     }));
 
     try {
@@ -131,6 +141,8 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
         .upsert(payload, { onConflict: 'id' });
 
       if (error) {
+        console.error('Supabase sos_requests upsert failed:', error);
+        errorMessage = error.message;
         failedCount = queued.length;
         await Promise.all(
           queued.map((item) =>
@@ -146,7 +158,9 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
         );
       }
     } catch (err) {
+      console.error('Supabase sos_requests upsert threw:', err);
       const message = err instanceof Error ? err.message : 'Network error';
+      errorMessage = message;
       failedCount = queued.length;
       await Promise.all(
         queued.map((item) =>
@@ -163,6 +177,7 @@ async function runSyncInternal(effectiveOnline: boolean): Promise<SyncResult> {
     syncedCount,
     failedCount,
     remainingQueued: remaining.length,
+    errorMessage,
   };
 }
 
