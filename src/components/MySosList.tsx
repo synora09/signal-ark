@@ -1,9 +1,26 @@
+import { useState } from 'react';
 import {
   NEED_TYPE_LABELS,
   type SosRequest,
   type SosStatus,
 } from '../types/sos';
 import { MapPinIcon, RefreshCwIcon, UsersIcon } from './Icons';
+
+const VITE_RESPONDER_SMS =
+  import.meta.env.VITE_RESPONDER_SMS?.trim() || '+15550199';
+
+function buildSmsBody(item: SosRequest): string {
+  const shortId = item.id.slice(0, 8);
+  const coords =
+    item.lat !== null && item.lng !== null
+      ? `${item.lat.toFixed(5)},${item.lng.toFixed(5)}`
+      : 'no-gps';
+  return `SIGNAL ARK SOS | ${shortId} | ${item.need_type} | ${item.people_count} people | ${coords} | ${item.note}`;
+}
+
+function buildSmsHref(body: string): string {
+  return `sms:${VITE_RESPONDER_SMS}?body=${encodeURIComponent(body)}`;
+}
 
 interface MySosListProps {
   items: SosRequest[];
@@ -58,11 +75,36 @@ export function MySosList({
   syncError,
   onSyncNow,
 }: MySosListProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const queuedCount = items.filter((item) => item.status === 'queued').length;
   const firstItemError = items.find(
     (item) => item.status === 'queued' && item.last_error,
   )?.last_error;
   const displayError = syncError || firstItemError || null;
+
+  const handleCopySosText = async (id: string, text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = text;
+        el.setAttribute('readonly', '');
+        el.style.position = 'absolute';
+        el.style.left = '-9999px';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 2500);
+    } catch {
+      // Ignore clipboard failures on restricted contexts
+    }
+  };
 
   return (
     <section
@@ -166,6 +208,38 @@ export function MySosList({
                     {item.synced_at ? ` • Synced ${formatTime(item.synced_at)}` : ''}
                   </span>
                 </div>
+
+                {item.status === 'queued' && (
+                  <div className="mt-3 border-t border-slate-800/80 pt-3">
+                    {(() => {
+                      const smsBody = buildSmsBody(item);
+                      const smsHref = buildSmsHref(smsBody);
+                      const isCopied = copiedId === item.id;
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={smsHref}
+                              className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                            >
+                              Send via SMS
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopySosText(item.id, smsBody)}
+                              className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                            >
+                              {isCopied ? 'Copied!' : 'Copy SOS text'}
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-xs text-slate-400">
+                            No internet? Send by text message instead.
+                          </p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
 
                 {item.status === 'queued' && item.last_error && (
                   <p className="mt-2 text-xs text-amber-300/90">
