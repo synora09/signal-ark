@@ -101,8 +101,8 @@ Create three tables in Supabase: `sos_requests`, `bulletins` and `checkins`. The
 
 ## Team
 
-- <Navya Dubey>
--  ABV-IIITM Gwalior
+- Navya Dubey
+- ABV-IIITM Gwalior
 
 ## Acknowledgements
 
