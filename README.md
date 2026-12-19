@@ -85,9 +85,9 @@ npm run dev
 
 | Name | Purpose |
 |---|---|
-| `VITE_SUPABASE_URL` | Your Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase anon / publishable key |
-| `VITE_RESPONDER_SMS` | Phone number used by the SMS fallback |
+| `VITE_SUPABASE_URL` | https://qwmdwsadcbluykwcnelz.supabase.co |
+| `VITE_SUPABASE_ANON_KEY` | sb_publishable_y5PBiZnEVKz-Y2HwLO1p4g_ThBBAuXk |
+| `VITE_RESPONDER_SMS` | +919258741457 |
 
 ### Database
 
@@ -101,8 +101,7 @@ Create three tables in Supabase: `sos_requests`, `bulletins` and `checkins`. The
 
 ## Team
 
-- <Your name>, ABV-IIITM Gwalior
-- <Teammate names, if any>
+- <Navya Dubey>, ABV-IIITM Gwalior
 
 ## Acknowledgements
 
