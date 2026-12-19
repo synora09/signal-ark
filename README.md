@@ -77,7 +77,7 @@ Citizen phone                          Cloud                      Responder
 git clone https://github.com/synora09/signal-ark.git
 cd signal-ark
 npm install
-cp .env.example .env     # then fill in your own values
+cp .env.example .env    
 npm run dev
 ```
 
@@ -101,7 +101,8 @@ Create three tables in Supabase: `sos_requests`, `bulletins` and `checkins`. The
 
 ## Team
 
-- <Navya Dubey>, ABV-IIITM Gwalior
+- <Navya Dubey>
+-  ABV-IIITM Gwalior
 
 ## Acknowledgements
 
